@@ -1,0 +1,46 @@
+- hosts: all
+  become: true
+  tasks:
+    - name: Atualizacao S.O
+      apt:
+        update_cache: yes
+        upgrade: dist
+
+    - name: Instalacao Docker
+      apt:
+        name: docker.io
+        state: present
+
+    - name: Ativar e iniciar o Docker
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Plugins do Docker
+      file:
+        path: /usr/local/lib/docker/cli-plugins
+        state: directory
+        mode: "0755"
+
+    - name: Docker Compose v5
+      get_url:
+        url: https://github.com/docker/compose/releases/download/v5.0.0/docker-compose-linux-x86_64
+        dest: /usr/local/lib/docker/cli-plugins/docker-compose
+        mode: "0755"
+
+    - name: Diretorio do wordpress
+      file:
+        path: /opt/wordpress
+        state: directory
+
+    - name: Docker-compose no Wordpress
+      copy:
+        src: docker-compose.yml
+        dest: /opt/wordpress/docker-compose.yml
+
+    - name: Ativacao do Docker compose
+      command: docker compose up -d
+      args:
+        chdir: /opt/wordpress
+
