@@ -39,6 +39,12 @@
         src: docker-compose.yml
         dest: /opt/wordpress/docker-compose.yml
 
+    - name: Copiar arquivo .env
+      copy:
+        src: .env
+        dest: /opt/wordpress/.env
+        mode: "0600"
+
     - name: Ativacao do Docker compose
       command: docker compose up -d
       args:

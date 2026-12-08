@@ -1,0 +1,49 @@
+networks:
+  wordpress:
+    name: wordpress
+    driver: bridge
+
+volumes:
+  app:
+    name: app
+  my:
+    name: my
+
+services:
+  database:
+    container_name: database
+    image: mysql:8.4
+    networks:
+      - wordpress
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DATABASE_ROOT_PWD}
+      MYSQL_USER: wordpress
+      MYSQL_PASSWORD: ${DATABASE_USER_PWD}
+      MYSQL_DATABASE: wordpress
+    volumes:
+      - my:/var/lib/mysql
+
+  webserver:
+    container_name: webserver
+    image: wordpress:apache
+    networks:
+      - wordpress
+    environment:
+      WORDPRESS_DB_HOST: database
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: ${DATABASE_USER_PWD}
+      WORDPRESS_DB_NAME: wordpress
+    depends_on:
+      - database
+    volumes:
+      - app:/var/www/html
+
+  webproxy:
+    container_name: webproxy
+    image: seu-usuario-dockerhub/webproxy:1.0
+    networks:
+      - wordpress
+    ports:
+      - "8080:8080"
+    depends_on:
+      - webserver
