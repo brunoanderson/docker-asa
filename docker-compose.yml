@@ -40,7 +40,7 @@ services:
 
   webproxy:
     container_name: webproxy
-    image: seu-usuario-dockerhub/webproxy:1.0
+    image: guilhermematias67/webproxy:1.0
     networks:
       - wordpress
     ports:

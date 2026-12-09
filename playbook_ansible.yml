@@ -1,14 +1,61 @@
+
 - hosts: all
   become: true
+
   tasks:
     - name: Atualizacao S.O
       apt:
         update_cache: yes
-        upgrade: dist
+       # upgrade: dist
 
-    - name: Instalacao Docker
+    - name: Instalacao de dependencias
       apt:
-        name: docker.io
+        name:
+          - ca-certificates
+          - curl
+        state: present
+
+    - name: Criar diretorio de keyrings
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Adicionar chave GPG do Docker
+      get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Identificar arquitetura
+      command: dpkg --print-architecture
+      register: docker_architecture
+      changed_when: false
+
+    - name: Adicionar repositorio Docker
+      copy:
+        dest: /etc/apt/sources.list.d/docker.sources
+        mode: "0644"
+        content: |
+          Types: deb
+          URIs: https://download.docker.com/linux/debian
+          Suites: {{ ansible_facts['distribution_release'] }}
+          Components: stable
+          Architectures: {{ docker_architecture.stdout }}
+          Signed-By: /etc/apt/keyrings/docker.asc
+
+    - name: Atualizar repositorios
+      apt:
+        update_cache: yes
+
+    - name: Instalar Docker e Docker Compose
+      apt:
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
         state: present
 
     - name: Ativar e iniciar o Docker
@@ -17,17 +64,9 @@
         state: started
         enabled: yes
 
-    - name: Plugins do Docker
-      file:
-        path: /usr/local/lib/docker/cli-plugins
-        state: directory
-        mode: "0755"
-
-    - name: Docker Compose v5
-      get_url:
-        url: https://github.com/docker/compose/releases/download/v5.0.0/docker-compose-linux-x86_64
-        dest: /usr/local/lib/docker/cli-plugins/docker-compose
-        mode: "0755"
+    - name: Verificar Docker Compose
+      command: docker compose version
+      changed_when: false
 
     - name: Diretorio do wordpress
       file:
@@ -43,7 +82,7 @@
       copy:
         src: .env
         dest: /opt/wordpress/.env
-        mode: "0600"
+        mode: "0600"    
 
     - name: Ativacao do Docker compose
       command: docker compose up -d
